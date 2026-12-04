@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="it" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VELÒ — La bicicletta che comunica attraverso il movimento</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            veloBg: '#F4F5F9',
+            veloNavy: '#1D2247',
+            veloCobalt: '#3B4998',
+            veloCobaltHover: '#2E3A7D',
+            veloEmerald: '#148F77',
+            veloYellow: '#EBB434',
+            veloCoral: '#E05A47',
+            veloPink: '#E85D88',
+            veloPurple: '#5B3E96',
+          },
+          boxShadow: {
+            'card': '0 4px 20px -2px rgba(29, 34, 71, 0.06)',
+            'card-hover': '0 12px 28px -4px rgba(29, 34, 71, 0.12)',
+            'cta': '0 6px 16px -2px rgba(59, 73, 152, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Stili per la rotazione fluida delle ruote cinetiche */
+    @keyframes spinWheel {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseRings {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.035); opacity: 1; }
+    }
+
+    .wheel-rotating {
+      animation: spinWheel var(--spin-duration, 0.25s) linear infinite;
+      transform-origin: center center;
+    }
+
+    /* Transizione illusione ottica Slide 3: spirale statica -> anelli concentrici in rotazione */
+    .spiral-static-layer {
+      transition: opacity 0.35s ease;
+    }
+    .rings-optical-layer {
+      opacity: 0;
+      transition: opacity 0.45s ease;
+      transform-origin: center center;
+    }
+    .is-spinning .spiral-static-layer {
+      opacity: 0.22;
+    }
+    .is-spinning .rings-optical-layer {
+      opacity: 0.95;
+      animation: pulseRings 0.7s ease-in-out infinite;
+    }
+
+    /* Effetto bagliore riflettente per i tubicini in modalità notte */
+    .reflective-tube {
+      transition: all 0.35s ease;
+    }
+    .night-mode .reflective-tube {
+      stroke: #FFFFFF !important;
+      filter: drop-shadow(0 0 6px #38BDF8) drop-shadow(0 0 12px #FFFFFF);
+    }
+
+    /* Effetto fusione ottica quando la ruota gira velocemente */
+    .optical-blur {
+      transition: filter 0.4s ease, opacity 0.4s ease;
+    }
+
+    /* Personalizzazione slider RPM */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #DCE0EC;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #3B4998;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(29, 34, 71, 0.3);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+  </style>
+</head>
+<body class="bg-veloBg text-veloNavy antialiased selection:bg-veloCobalt selection:text-white">
+
+  <!-- ==================== 1. NAVBAR FISSA IN ALTO ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3.5 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#home" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 rounded-full bg-veloNavy flex items-center justify-center text-white transition-transform duration-500 group-hover:rotate-180">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="2.5" />
+            <path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21" />
+          </svg>
+        </div>
+        <span class="font-display font-extrabold text-2xl tracking-tight text-veloNavy normal-case">Velò</span>
+      </a>
+
+      <!-- Menu Desktop -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-veloNavy/80">
+        <a href="#prodotto" class="hover:text-veloCobalt transition-colors py-1">Il Prodotto</a>
+        <a href="#collezioni" class="hover:text-veloCobalt transition-colors py-1">Collezioni</a>
+        <a href="#configuratore" class="hover:text-veloCobalt transition-colors py-1">Configuratore</a>
+        <a href="#montaggio" class="hover:text-veloCobalt transition-colors py-1">Come si monta</a>
+      </nav>
+
+      <!-- CTA Navbar & Hamburger Mobile -->
+      <div class="flex items-center gap-3">
+        <a href="#configuratore" class="inline-flex items-center gap-2 bg-veloCobalt hover:bg-veloCobaltHover text-white font-display font-bold text-sm px-4 sm:px-5 py-2.5 rounded-xl shadow-cta transition-all active:scale-95">
+          <span>Crea il tuo Velò</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </a>
+        <button id="mobileMenuBtn" aria-label="Apri menu" class="md:hidden p-2 rounded-xl border border-slate-200 text-veloNavy hover:bg-slate-100">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Menu Dropdown Mobile -->
+    <div id="mobileMenu" class="hidden md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-5 space-y-2 shadow-lg">
+      <a href="#prodotto" class="block px-3 py-2.5 rounded-xl font-semibold text-veloNavy hover:bg-veloBg">Il Prodotto</a>
+      <a href="#collezioni" class="block px-3 py-2.5 rounded-xl font-semibold text-veloNavy hover:bg-veloBg">Collezioni</a>
+      <a href="#configuratore" class="block px-3 py-2.5 rounded-xl font-semibold text-veloNavy hover:bg-veloBg">Configuratore</a>
+      <a href="#montaggio" class="block px-3 py-2.5 rounded-xl font-semibold text-veloNavy hover:bg-veloBg">Come si monta</a>
+    </div>
+  </header>
+
+  <!-- ==================== 2. HERO SECTION ==================== -->
+  <section id="home" class="relative overflow-hidden pt-10 pb-16 sm:pt-16 sm:pb-24">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        
+        <!-- Colonna Sinistra: Copy & Call to Action (6 colonne) -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/90 shadow-sm text-xs font-bold uppercase tracking-wider text-veloCobalt">
+            <span class="w-2 h-2 rounded-full bg-veloEmerald animate-pulse"></span>
+            Human Centered Design • Mobilità Cinetica
+          </div>
+
+          <h1 data-editable="true" class="font-display font-extrabold text-4xl sm:text-5xl lg:text-[54px] text-veloNavy leading-[1.1] tracking-tight">
+            Il movimento diventa linguaggio.
+          </h1>
+
+          <p data-editable="true" class="text-base sm:text-lg text-veloNavy/75 leading-relaxed max-w-xl">
+            Trasforma la tua bicicletta in un'opera cinetica. Grafiche su rete microforata che prendono vita mentre pedali, con tubicini riflettenti già integrati e pronti da agganciare ai raggi.
+          </p>
+
+          <!-- Pulsanti ad alta affordance -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+            <a href="#configuratore" class="inline-flex items-center justify-center gap-2.5 bg-veloCobalt hover:bg-veloCobaltHover text-white font-display font-bold text-base px-7 py-4 rounded-2xl shadow-cta transition-all hover:-translate-y-0.5 active:translate-y-0">
+              <span>Crea il tuo Velò</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+              </svg>
+            </a>
+            <a href="#collezioni" class="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-veloNavy font-display font-bold text-base px-6 py-4 rounded-2xl border-2 border-slate-200 hover:border-veloCobalt/40 transition-all">
+              <span>Esplora le collezioni</span>
+            </a>
+          </div>
+
+          <!-- Micro-rassicurazioni sotto CTA -->
+          <div class="pt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-veloNavy/65">
+            <span class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-veloEmerald" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              Arriva già assemblato su misura
+            </span>
+            <span class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-veloEmerald" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              Zero batterie, 100% cinetico
+            </span>
+          </div>
+        </div>
+
+        <!-- Colonna Destra: Simulazione Bici Interattiva (6 colonne) -->
+        <div class="lg:col-span-6">
+          <div id="heroVisualCard" class="relative rounded-3xl bg-white border border-slate-200/90 p-5 sm:p-7 shadow-card transition-colors duration-500">
+            
+            <!-- Barra controlli rapidi sopra la bici (Affordance) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+              <span id="heroStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-veloNavy">
+                <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                Bici ferma — Grafica statica
+              </span>
+
+              <div class="flex items-center gap-2">
+                <!-- Toggle Giorno / Notte per testare i tubicini riflettenti -->
+                <button id="toggleNightBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 hover:border-veloCobalt text-veloNavy bg-veloBg/60 transition-all" title="Simula visibilità notturna dei tubicini riflettenti">
+                  <svg class="w-3.5 h-3.5 text-veloCobalt" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                  </svg>
+                  <span id="nightBtnLabel">Modalità Notte: OFF</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Illustrazione Vettoriale Singola della Bicicletta con Velò Motion (cerchi eccentrici dello screenshot) -->
+            <div class="relative w-full aspect-[16/11] flex items-center justify-center rounded-2xl overflow-hidden bg-veloBg/60 transition-colors duration-500" id="heroStage">
+              <svg viewBox="0 0 640 400" class="w-full h-full max-h-[340px]" xmlns="http://www.w3.org/2000/svg">
+                <!-- Linea stradale -->
+                <line x1="20" y1="358" x2="620" y2="358" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round" />
+                
+                <!-- RUOTA POSTERIORE (CON VELÒ CERCHI ECCENTRICI DELLO SCREENSHOT) -->
+                <g id="heroRearWheelGroup" style="transform-origin: 175px 255px;">
+                  <!-- Pneumatico esterno -->
+                  <circle cx="175" cy="255" r="98" fill="none" stroke="#1D2247" stroke-width="14" />
+                  <circle cx="175" cy="255" r="89" fill="none" stroke="#94A3B8" stroke-width="3" />
+                  
+                  <!-- Disco Velò (sfondo blu notte #1D2247 + 4 anelli eccentrici come da screenshot) -->
+                  <circle cx="175" cy="255" r="85" fill="#1D2247" />
+                  <circle cx="182" cy="255" r="68" fill="none" stroke="#E85D88" stroke-width="7.5" />
+                  <circle cx="168" cy="255" r="54" fill="none" stroke="#148F77" stroke-width="7.5" />
+                  <circle cx="180" cy="255" r="40" fill="none" stroke="#EBB434" stroke-width="7.5" />
+                  <circle cx="170" cy="255" r="26" fill="none" stroke="#FFFFFF" stroke-width="6.5" />
+
+                  <!-- 8 Tubicini Riflettenti Cuciti sul bordo e incastrati sui raggi -->
+                  <g class="reflective-tubes-group">
+                    <line x1="175" y1="168" x2="175" y2="195" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" class="reflective-tube" />
+                    <line x1="175" y1="315" x2="175" y2="342" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" class="reflective-tube" />
+                    <line x1="88" y1="255" x2="115" y2="255" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" class="reflective-tube" />
+                    <line x1="235" y1="255" x2="262" y2="255" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" class="reflective-tube" />
+                    <line x1="114" y1="194" x2="133" y2="213" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" class="reflective-tube" />
+                    <line x1="217" y1="297" x2="236" y2="316" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" class="reflective-tube" />
+                    <line x1="236" y1="194" x2="217" y2="213" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" class="reflective-tube" />
+                    <line x1="133" y1="297" x2="114" y2="316" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round" class="reflective-tube" />
+                  </g>
+
+                  <!-- Mozzo centrale rosa con centro bianco come nello screenshot -->
+                  <circle cx="175" cy="255" r="10" fill="#E85D88" />
+                  <circle cx="175" cy="255" r="4" fill="#FFFFFF" />
+                </g>
+
+                <!-- RUOTA ANTERIORE -->
+                <g id="heroFrontWheelGroup" style="transform-origin: 465px 255px;">
+                  <circle cx="465" cy="255" r="98" fill="none" stroke="#1D2247" stroke-width="14" />
+                  <circle cx="465" cy="255" r="89" fill="none" stroke="#94A3B8" stroke-width="3" />
+                  <!-- Raggi standard + 4 tubicini riflettenti -->
+                  <line x1="465" y1="166" x2="465" y2="344" stroke="#94A3B8" stroke-width="2" />
+                  <line x1="376" y1="255" x2="554" y2="255" stroke="#94A3B8" stroke-width="2" />
+                  <line x1="402" y1="192" x2="528" y2="318" stroke="#94A3B8" stroke-width="2" />
+                  <line x1="528" y1="192" x2="402" y2="318" stroke="#94A3B8" stroke-width="2" />
+                  <line x1="465" y1="175" x2="465" y2="205" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round" class="reflective-tube" />
+                  <line x1="465" y1="305" x2="465" y2="335" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round" class="reflective-tube" />
+                  <line x1="385" y1="255" x2="415" y2="255" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round" class="reflective-tube" />
+                  <line x1="515" y1="255" x2="545" y2="255" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round" class="reflective-tube" />
+                  <circle cx="465" cy="255" r="9" fill="#1D2247" />
+                </g>
+
+                <!-- TELAIO BICICLETTA URBANA -->
+                <g stroke="#1D2247" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                  <!-- Carro posteriore -->
+                  <polyline points="175,255 290,255 245,145 175,255" />
+                  <!-- Triangolo principale -->
+                  <polyline points="290,255 415,150 245,145" />
+                  <!-- Forcella anteriore e tubo sterzo -->
+                  <line x1="408" y1="120" x2="465" y2="255" />
+                  <!-- Reggisella -->
+                  <line x1="245" y1="145" x2="233" y2="112" />
+                </g>
+
+                <!-- Sella e Manubrio -->
+                <path d="M210,110 Q235,104 260,112 Q245,120 212,116 Z" fill="#1D2247" />
+                <path d="M392,116 L416,116 Q428,116 428,128" fill="none" stroke="#1D2247" stroke-width="8" stroke-linecap="round" />
+                <!-- Pedivella -->
+                <circle cx="290" cy="255" r="14" fill="#1D2247" />
+                <line x1="290" y1="255" x2="312" y2="282" stroke="#3B4998" stroke-width="6" stroke-linecap="round" />
+                <rect x="302" y="280" width="20" height="6" rx="3" fill="#1D2247" />
+              </svg>
+            </div>
+
+            <!-- Pulsante principale di simulazione pedalata -->
+            <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p class="text-xs text-veloNavy/70">
+                <strong class="text-veloNavy">Prova dal vivo:</strong> clicca per attivare la rotazione cinetica della ruota.
+              </p>
+              <button id="heroPedalBtn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-veloCobalt hover:bg-veloCobaltHover text-white font-display font-bold text-sm px-5 py-3 rounded-xl shadow-cta transition-all active:scale-95">
+                <svg id="heroPedalIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span id="heroPedalBtnText">Testa la pedalata (Avvia)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. IL PRODOTTO (TECNOLOGIA & SICUREZZA) ==================== -->
+  <section id="prodotto" class="py-16 sm:py-24 bg-white border-y border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-12 sm:mb-16">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-veloCobalt">Ingegneria & Design</span>
+        <h2 data-editable="true" class="mt-2 font-display font-extrabold text-3xl sm:text-4xl text-veloNavy tracking-tight">
+          Leggero sull'aria, visibile in strada.
+        </h2>
+        <p data-editable="true" class="mt-3 text-base sm:text-lg text-veloNavy/70">
+          Progettato secondo i principi dello Human Centered Design per integrarsi sui raggi della tua bici senza appesantire la guida.
+        </p>
+      </div>
+
+      <!-- 3 Card Pilastri Tecnici -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+        
+        <!-- Card 1: Rete Microforata -->
+        <div class="rounded-3xl bg-veloBg/70 border border-slate-200/90 p-7 sm:p-8 hover:bg-white hover:shadow-card-hover transition-all duration-300">
+          <div class="w-14 h-14 rounded-2xl bg-veloCobalt/10 text-veloCobalt flex items-center justify-center mb-6">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <h3 data-editable="true" class="font-display font-bold text-xl text-veloNavy mb-3">
+            Rete Microforata
+          </h3>
+          <p data-editable="true" class="text-sm sm:text-base text-veloNavy/75 leading-relaxed">
+            Tessuto tecnico traforato stampato a sublimazione. Lascia fluire l'aria senza opporre resistenza aerodinamica alla pedalata, mantenendo i colori nitidi.
+          </p>
+        </div>
+
+        <!-- Card 2: Tubicini Riflettenti Integrati -->
+        <div class="rounded-3xl bg-veloBg/70 border border-slate-200/90 p-7 sm:p-8 hover:bg-white hover:shadow-card-hover transition-all duration-300 relative overflow-hidden">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-veloEmerald/15 text-veloEmerald text-[11px] font-bold uppercase tracking-wider mb-4">
+            Sicurezza Passiva
+          </div>
+          <div class="w-14 h-14 rounded-2xl bg-veloEmerald/15 text-veloEmerald flex items-center justify-center mb-6">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <h3 data-editable="true" class="font-display font-bold text-xl text-veloNavy mb-3">
+            Tubicini Riflettenti Integrati
+          </h3>
+          <p data-editable="true" class="text-sm sm:text-base text-veloNavy/75 leading-relaxed">
+            Cuciti direttamente sul perimetro del disco. Mantengono il tessuto perfettamente in tensione e aumentano la tua visibilità notturna nel traffico urbano.
+          </p>
+        </div>
+
+        <!-- Card 3: Su misura e pronto all'uso -->
+        <div class="rounded-3xl bg-veloBg/70 border border-slate-200/90 p-7 sm:p-8 hover:bg-white hover:shadow-card-hover transition-all duration-300">
+          <div class="w-14 h-14 rounded-2xl bg-veloYellow/20 text-veloNavy flex items-center justify-center mb-6">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h3 data-editable="true" class="font-display font-bold text-xl text-veloNavy mb-3">
+            Su misura e pronto all'uso
+          </h3>
+          <p data-editable="true" class="text-sm sm:text-base text-veloNavy/75 leading-relaxed">
+            Arriva a casa già assemblato per il diametro della tua ruota. Zero montaggio preliminare: si incastra sui raggi con una semplice pressione.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. COLLEZIONI (DA FERMO VS IN ROTAZIONE) ==================== -->
+  <section id="collezioni" class="py-16 sm:py-24">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Intestazione sezione Collezioni -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+        <div class="max-w-2xl">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-veloCobalt">Collezioni Cinetiche</span>
+          <h2 data-editable="true" class="mt-2 font-display font-extrabold text-3xl sm:text-4xl text-veloNavy tracking-tight">
+            Una ruota, due stati.
+          </h2>
+          <p data-editable="true" class="mt-3 text-base text-veloNavy/70">
+            Da fermo un segno grafico nitido; in movimento un'illusione ottica che cattura lo sguardo senza alimentare batterie.
+          </p>
+        </div>
+        <div class="inline-flex items-center gap-2 text-xs font-bold text-veloCobalt bg-white px-4 py-2.5 rounded-full border border-slate-200 shadow-sm self-start">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Clicca sui pulsanti sotto i dischi per simulare il movimento</span>
+        </div>
+      </div>
+
+      <!-- Griglia a 3 colonne affiancate orizzontalmente (una accanto all'altra) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+
+        <!-- Collezione 1: Velò Hypnotic (Spirale Slide 3 -> Anelli concentrici) -->
+        <div class="rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-7 shadow-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-veloCobalt/10 text-veloCobalt">Rotoreliefs • Duchamp</span>
+              <span id="stateLabel1" class="text-xs font-bold text-slate-400">DA FERMO</span>
+            </div>
+
+            <!-- Disco SVG Interattivo 1 (Spirale a 3 Bracci Slide 3 - DA FERMO vs IN ROTAZIONE) -->
+            <div id="col1Container" class="relative w-44 h-44 lg:w-48 lg:h-48 mx-auto my-4 flex items-center justify-center">
+              <svg id="wheelCol1" viewBox="0 0 200 200" class="w-full h-full">
+                <!-- Bordo esterno blu notte e anello interno grigio chiaro come da Slide 3 -->
+                <circle cx="100" cy="100" r="93" fill="#FFFFFF" stroke="#1D2247" stroke-width="6" />
+                <circle cx="100" cy="100" r="85" fill="none" stroke="#CBD5E1" stroke-width="1.5" />
+
+                <!-- STATO DA FERMO: Spirale a 3 bracci con estremità nette (Slide 3 sinistra) -->
+                <g class="spiral-static-layer">
+                  <!-- Braccio 1: Giallo Ocra (#E5AE34) -->
+                  <path d="M 100 100 C 110 100, 118 108, 118 118 C 118 134, 100 144, 84 139 C 61 132, 51 106, 59 84 C 70 54, 106 41, 135 55" fill="none" stroke="#E5AE34" stroke-width="10.5" stroke-linecap="butt" />
+                  <!-- Braccio 2: Blu Cobalto (#3B4998) -->
+                  <path d="M 100 100 C 95 109, 84 112, 75 107 C 61 98, 61 78, 74 67 C 91 51, 119 55, 134 73 C 155 97, 148 135, 122 153" fill="none" stroke="#3B4998" stroke-width="10.5" stroke-linecap="butt" />
+                  <!-- Braccio 3: Verde Petrolio (#138D75) -->
+                  <path d="M 100 100 C 95 91, 98 80, 107 75 C 121 67, 138 77, 142 92 C 147 115, 130 137, 107 141 C 75 147, 47 122, 45 91" fill="none" stroke="#138D75" stroke-width="10.5" stroke-linecap="butt" />
+                </g>
+
+                <!-- STATO IN ROTAZIONE: Illusione ottica di anelli concentrici pulsanti (Slide 3 destra) -->
+                <g class="rings-optical-layer" style="transform-origin: 100px 100px;">
+                  <circle cx="100" cy="100" r="19" fill="none" stroke="#138D75" stroke-width="7.5" />
+                  <circle cx="100" cy="100" r="30" fill="none" stroke="#E5AE34" stroke-width="7.5" />
+                  <circle cx="100" cy="100" r="41" fill="none" stroke="#3B4998" stroke-width="7.5" />
+                  <circle cx="100" cy="100" r="52" fill="none" stroke="#138D75" stroke-width="7.5" />
+                  <circle cx="100" cy="100" r="63" fill="none" stroke="#E5AE34" stroke-width="7.5" />
+                  <circle cx="100" cy="100" r="74" fill="none" stroke="#3B4998" stroke-width="7.5" />
+                </g>
+
+                <!-- Mozzo centrale blu notte cerchiato di bianco (Slide 3) -->
+                <circle cx="100" cy="100" r="10.5" fill="#FFFFFF" />
+                <circle cx="100" cy="100" r="8" fill="#1D2247" />
+              </svg>
+            </div>
+
+            <h3 data-editable="true" class="font-display font-extrabold text-xl text-veloNavy mt-2">Velò Hypnotic</h3>
+            <p data-editable="true" class="mt-2 text-sm text-veloNavy/75 leading-relaxed">
+              Ispirata ai <em>Rotoreliefs</em> di Marcel Duchamp: la spirale tricolore a tre bracci si trasforma in rotazione in anelli concentrici pulsanti con effetto di profondità.
+            </p>
+          </div>
+
+          <button type="button" onclick="toggleCollectionWheel('wheelCol1', 'stateLabel1', this, 'col1Container')" class="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-veloCobalt text-veloCobalt hover:bg-veloCobalt hover:text-white font-display font-bold text-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Simula rotazione</span>
+          </button>
+        </div>
+
+        <!-- Collezione 2: Velò Color (Cerchio di Goethe) -->
+        <div class="rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-7 shadow-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-veloCoral/15 text-veloCoral">Cerchio di Goethe</span>
+              <span id="stateLabel2" class="text-xs font-bold text-slate-400">DA FERMO</span>
+            </div>
+
+            <!-- Disco SVG Interattivo 2 (Settori Giallo + Corallo -> Fusione Arancio) -->
+            <div class="relative w-44 h-44 lg:w-48 lg:h-48 mx-auto my-4 flex items-center justify-center">
+              <svg id="wheelCol2" viewBox="0 0 200 200" class="w-full h-full">
+                <circle cx="100" cy="100" r="94" fill="#EBB434" stroke="#1D2247" stroke-width="5" />
+                <!-- 6 settori rosso corallo alternati al giallo -->
+                <g fill="#E05A47">
+                  <path d="M100,100 L100,8 A92,92 0 0,1 146,20.3 Z" />
+                  <path d="M100,100 L179.7,54 A92,92 0 0,1 192,100 Z" />
+                  <path d="M100,100 L179.7,146 A92,92 0 0,1 146,179.7 Z" />
+                  <path d="M100,100 L100,192 A92,92 0 0,1 54,179.7 Z" />
+                  <path d="M100,100 L20.3,146 A92,92 0 0,1 8,100 Z" />
+                  <path d="M100,100 L20.3,54 A92,92 0 0,1 54,20.3 Z" />
+                </g>
+                <circle cx="100" cy="100" r="92" fill="none" stroke="#1D2247" stroke-width="4" />
+                <circle cx="100" cy="100" r="9" fill="#1D2247" />
+                <circle cx="100" cy="100" r="3.5" fill="#FFFFFF" />
+              </svg>
+            </div>
+
+            <h3 data-editable="true" class="font-display font-extrabold text-xl text-veloNavy mt-2">Velò Color</h3>
+            <p data-editable="true" class="mt-2 text-sm text-veloNavy/75 leading-relaxed">
+              Basata sulla teoria cromatica di Goethe: 12 settori giallo solare e rosso corallo si fondono otticamente in movimento generando un arancio caldo vibrante.
+            </p>
+          </div>
+
+          <button type="button" onclick="toggleCollectionWheel('wheelCol2', 'stateLabel2', this)" class="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-veloCobalt text-veloCobalt hover:bg-veloCobalt hover:text-white font-display font-bold text-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Simula rotazione</span>
+          </button>
+        </div>
+
+        <!-- Collezione 3: Velò Motion (Fenachistoscopio / Interferenza) -->
+        <div class="rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-7 shadow-card flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-veloEmerald/15 text-veloEmerald">Fenachistoscopio</span>
+              <span id="stateLabel3" class="text-xs font-bold text-slate-400">DA FERMO</span>
+            </div>
+
+            <!-- Disco SVG Interattivo 3 (Anelli eccentrici / Orbita cinetica) -->
+            <div class="relative w-44 h-44 lg:w-48 lg:h-48 mx-auto my-4 flex items-center justify-center">
+              <svg id="wheelCol3" viewBox="0 0 200 200" class="w-full h-full">
+                <circle cx="100" cy="100" r="94" fill="#1D2247" stroke="#1D2247" stroke-width="5" />
+                <circle cx="108" cy="100" r="76" fill="none" stroke="#E85D88" stroke-width="8" />
+                <circle cx="92" cy="100" r="60" fill="none" stroke="#148F77" stroke-width="8" />
+                <circle cx="106" cy="100" r="44" fill="none" stroke="#EBB434" stroke-width="8" />
+                <circle cx="94" cy="100" r="28" fill="none" stroke="#FFFFFF" stroke-width="7" />
+                <circle cx="100" cy="100" r="9" fill="#E85D88" />
+                <circle cx="100" cy="100" r="3.5" fill="#FFFFFF" />
+              </svg>
+            </div>
+
+            <h3 data-editable="true" class="font-display font-extrabold text-xl text-veloNavy mt-2">Velò Motion</h3>
+            <p data-editable="true" class="mt-2 text-sm text-veloNavy/75 leading-relaxed">
+              Ispirata al fenachistoscopio: geometrie radiali ed eccentriche che, ad ogni giro di ruota, simulano onde pulsanti e sequenze in movimento continuo.
+            </p>
+          </div>
+
+          <button type="button" onclick="toggleCollectionWheel('wheelCol3', 'stateLabel3', this)" class="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-veloCobalt text-veloCobalt hover:bg-veloCobalt hover:text-white font-display font-bold text-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Simula rotazione</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. CONFIGURATORE INTERATTIVO CON STEPPER A 4 PALLINI ==================== -->
+  <section id="configuratore" class="py-16 sm:py-24 bg-white border-t border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Intestazione Configuratore -->
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-veloCobalt">Configuratore Interattivo</span>
+        <h2 data-editable="true" class="mt-2 font-display font-extrabold text-3xl sm:text-4xl text-veloNavy tracking-tight">
+          Crea il tuo Velò
+        </h2>
+        <p data-editable="true" class="mt-2 text-sm sm:text-base text-veloNavy/70">
+          Configura grafica, colori e misura della ruota in 4 semplici passaggi. Ricevi a casa il disco già pronto da agganciare.
+        </p>
+      </div>
+
+      <!-- STEPPER VISIVO A 4 PALLINI (Linea orizzontale con nomi chiari sotto ogni pallino) -->
+      <div class="max-w-3xl mx-auto mb-12 px-2">
+        <div class="relative flex items-start justify-between">
+          <!-- Linea di collegamento orizzontale di sfondo -->
+          <div class="absolute top-5 left-6 right-6 h-1 bg-slate-200 rounded-full -z-0">
+            <div id="stepperProgressLine" class="h-full bg-veloEmerald rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Step 1 Pallino -->
+          <button type="button" onclick="goToStep(1)" class="relative z-10 flex flex-col items-center group focus:outline-none w-20 sm:w-28">
+            <div id="stepCircle1" class="w-10 h-10 rounded-full bg-veloCobalt text-white font-display font-bold text-sm flex items-center justify-center border-4 border-white shadow-md transition-all">
+              1
+            </div>
+            <span id="stepTitle1" class="mt-2 font-display font-bold text-xs sm:text-sm text-veloNavy">Pattern</span>
+            <span class="text-[11px] text-veloNavy/55 hidden sm:block">Scegli lo stile</span>
+          </button>
+
+          <!-- Step 2 Pallino -->
+          <button type="button" onclick="goToStep(2)" class="relative z-10 flex flex-col items-center group focus:outline-none w-20 sm:w-28">
+            <div id="stepCircle2" class="w-10 h-10 rounded-full bg-white text-veloNavy font-display font-bold text-sm flex items-center justify-center border-2 border-slate-300 shadow-sm transition-all">
+              2
+            </div>
+            <span id="stepTitle2" class="mt-2 font-display font-semibold text-xs sm:text-sm text-veloNavy/60">Colori</span>
+            <span class="text-[11px] text-veloNavy/55 hidden sm:block">Personalizza</span>
+          </button>
+
+          <!-- Step 3 Pallino -->
+          <button type="button" onclick="goToStep(3)" class="relative z-10 flex flex-col items-center group focus:outline-none w-20 sm:w-28">
+            <div id="stepCircle3" class="w-10 h-10 rounded-full bg-white text-veloNavy font-display font-bold text-sm flex items-center justify-center border-2 border-slate-300 shadow-sm transition-all">
+              3
+            </div>
+            <span id="stepTitle3" class="mt-2 font-display font-semibold text-xs sm:text-sm text-veloNavy/60">Misura ruota</span>
+            <span class="text-[11px] text-veloNavy/55 hidden sm:block">20" – 29"</span>
+          </button>
+
+          <!-- Step 4 Pallino -->
+          <button type="button" onclick="goToStep(4)" class="relative z-10 flex flex-col items-center group focus:outline-none w-20 sm:w-28">
+            <div id="stepCircle4" class="w-10 h-10 rounded-full bg-white text-veloNavy font-display font-bold text-sm flex items-center justify-center border-2 border-slate-300 shadow-sm transition-all">
+              4
+            </div>
+            <span id="stepTitle4" class="mt-2 font-display font-semibold text-xs sm:text-sm text-veloNavy/60">Riepilogo</span>
+            <span class="text-[11px] text-veloNavy/55 hidden sm:block">Conferma</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- AREA PRINCIPALE CONFIGURATORE (Sinistra: Controlli Step / Destra: Anteprima Live) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- PANNELLO SINISTRO: CONTENUTO DELLO STEP ATTIVO (7 colonne) -->
+        <div class="lg:col-span-7 rounded-3xl bg-veloBg border border-slate-200/90 p-6 sm:p-8 shadow-card">
+          
+          <!-- STEP 1: SCELTA PATTERN -->
+          <div id="stepContent1" class="space-y-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-veloCobalt">Passaggio 1 di 4</span>
+              <h3 class="font-display font-extrabold text-2xl text-veloNavy mt-1">01. Scegli il pattern cinetico</h3>
+              <p class="text-sm text-veloNavy/70 mt-1">Seleziona la geometria di base: guardala trasformarsi nell'anteprima accanto.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Opzione Pattern 1: Spirale -->
+              <button type="button" onclick="selectPattern('spirale', this)" class="pattern-btn text-left p-4 rounded-2xl bg-white border-2 border-veloCobalt shadow-sm transition-all flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-veloBg flex items-center justify-center shrink-0">
+                  <svg class="w-8 h-8 text-veloCobalt" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3">
+                    <path d="M20,20 C20,15 26,15 26,20 C26,27 14,27 14,20 C14,11 30,11 30,20 C30,31 10,31 10,20" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div>
+                  <span class="block font-display font-bold text-veloNavy">Spirale Cinetica</span>
+                  <span class="block text-xs text-veloNavy/65 mt-0.5">Effetto profondità continuo (Rotorelief)</span>
+                </div>
+              </button>
+
+              <!-- Opzione Pattern 2: Settori -->
+              <button type="button" onclick="selectPattern('settori', this)" class="pattern-btn text-left p-4 rounded-2xl bg-white border-2 border-transparent hover:border-slate-300 transition-all flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-veloBg flex items-center justify-center shrink-0">
+                  <svg class="w-8 h-8 text-veloCoral" viewBox="0 0 40 40" fill="currentColor">
+                    <circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                    <path d="M20,20 L20,5 A15,15 0 0,1 33,12.5 Z"/>
+                    <path d="M20,20 L33,27.5 A15,15 0 0,1 20,35 Z"/>
+                    <path d="M20,20 L7,27.5 A15,15 0 0,1 7,12.5 Z"/>
+                  </svg>
+                </div>
+                <div>
+                  <span class="block font-display font-bold text-veloNavy">Settori Cromatici</span>
+                  <span class="block text-xs text-veloNavy/65 mt-0.5">Fusione di colori in velocità (Goethe)</span>
+                </div>
+              </button>
+
+              <!-- Opzione Pattern 3: Orbita -->
+              <button type="button" onclick="selectPattern('orbita', this)" class="pattern-btn text-left p-4 rounded-2xl bg-white border-2 border-transparent hover:border-slate-300 transition-all flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-veloBg flex items-center justify-center shrink-0">
+                  <svg class="w-8 h-8 text-veloEmerald" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <circle cx="20" cy="20" r="15"/>
+                    <circle cx="22" cy="20" r="10"/>
+                    <circle cx="18" cy="20" r="5"/>
+                  </svg>
+                </div>
+                <div>
+                  <span class="block font-display font-bold text-veloNavy">Orbita Concentrica</span>
+                  <span class="block text-xs text-veloNavy/65 mt-0.5">Pulsazione ottica asimmetrica</span>
+                </div>
+              </button>
+
+              <!-- Opzione Pattern 4: Speak Up (Tipografico) -->
+              <button type="button" onclick="selectPattern('speakup', this)" class="pattern-btn text-left p-4 rounded-2xl bg-white border-2 border-transparent hover:border-slate-300 transition-all flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-veloBg flex items-center justify-center shrink-0 font-display font-extrabold text-xs text-veloNavy">
+                  TXT
+                </div>
+                <div>
+                  <span class="block font-display font-bold text-veloNavy">Speak Up (Testo)</span>
+                  <span class="block text-xs text-veloNavy/65 mt-0.5">Messaggio radiale leggibile da fermo</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Input messaggio personalizzato se selezionato 'Speak Up' -->
+            <div id="customTextWrapper" class="hidden bg-white p-4 rounded-2xl border border-slate-200">
+              <label for="customWheelText" class="block text-xs font-bold uppercase tracking-wider text-veloNavy mb-1.5">
+                Scrivi il tuo messaggio circolare (max 18 caratteri)
+              </label>
+              <input id="customWheelText" type="text" maxlength="18" value="RIDE THE MOVEMENT" oninput="updatePreviewWheel()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-display font-bold text-veloNavy uppercase focus:outline-none focus:border-veloCobalt" />
+            </div>
+
+            <div class="pt-4 flex justify-end">
+              <button type="button" onclick="goToStep(2)" class="inline-flex items-center gap-2 bg-veloCobalt hover:bg-veloCobaltHover text-white font-display font-bold text-sm px-6 py-3.5 rounded-xl shadow-cta transition-all">
+                <span>Avanti: Scegli i colori</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 2: SCELTA COLORI -->
+          <div id="stepContent2" class="hidden space-y-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-veloCobalt">Passaggio 2 di 4</span>
+              <h3 class="font-display font-extrabold text-2xl text-veloNavy mt-1">02. Personalizza la palette</h3>
+              <p class="text-sm text-veloNavy/70 mt-1">Usa una combinazione studiata per la fusione ottica oppure abbina i tuoi colori.</p>
+            </div>
+
+            <!-- Preset Rapidi -->
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-veloNavy/70 mb-2.5">Palette preimpostate</span>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="button" onclick="applyColorPreset('#EBB434', '#E05A47', 'Sunset')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-veloCobalt text-xs font-bold text-veloNavy shadow-sm">
+                  <span class="flex -space-x-1">
+                    <span class="w-4 h-4 rounded-full bg-[#EBB434] border border-white"></span>
+                    <span class="w-4 h-4 rounded-full bg-[#E05A47] border border-white"></span>
+                  </span>
+                  Sunset (Giallo / Corallo)
+                </button>
+                <button type="button" onclick="applyColorPreset('#3B4998', '#148F77', 'Ocean')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-veloCobalt text-xs font-bold text-veloNavy shadow-sm">
+                  <span class="flex -space-x-1">
+                    <span class="w-4 h-4 rounded-full bg-[#3B4998] border border-white"></span>
+                    <span class="w-4 h-4 rounded-full bg-[#148F77] border border-white"></span>
+                  </span>
+                  Ocean (Blu / Smeraldo)
+                </button>
+                <button type="button" onclick="applyColorPreset('#E85D88', '#5B3E96', 'Dream')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-veloCobalt text-xs font-bold text-veloNavy shadow-sm">
+                  <span class="flex -space-x-1">
+                    <span class="w-4 h-4 rounded-full bg-[#E85D88] border border-white"></span>
+                    <span class="w-4 h-4 rounded-full bg-[#5B3E96] border border-white"></span>
+                  </span>
+                  Dream (Rosa / Viola)
+                </button>
+              </div>
+            </div>
+
+            <!-- Colore Principale -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 space-y-4">
+              <div>
+                <span class="block text-xs font-bold uppercase tracking-wider text-veloNavy mb-2.5">Colore Principale</span>
+                <div class="flex flex-wrap gap-3">
+                  <button type="button" onclick="setPrimaryColor('#EBB434')" class="w-9 h-9 rounded-full bg-[#EBB434] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Giallo"></button>
+                  <button type="button" onclick="setPrimaryColor('#E05A47')" class="w-9 h-9 rounded-full bg-[#E05A47] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Corallo"></button>
+                  <button type="button" onclick="setPrimaryColor('#E85D88')" class="w-9 h-9 rounded-full bg-[#E85D88] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Rosa"></button>
+                  <button type="button" onclick="setPrimaryColor('#148F77')" class="w-9 h-9 rounded-full bg-[#148F77] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Verde Smeraldo"></button>
+                  <button type="button" onclick="setPrimaryColor('#3B4998')" class="w-9 h-9 rounded-full bg-[#3B4998] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Blu Cobalto"></button>
+                  <button type="button" onclick="setPrimaryColor('#1D2247')" class="w-9 h-9 rounded-full bg-[#1D2247] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Blu Notte"></button>
+                </div>
+              </div>
+
+              <!-- Colore Secondario -->
+              <div class="pt-2 border-t border-slate-100">
+                <span class="block text-xs font-bold uppercase tracking-wider text-veloNavy mb-2.5">Colore Secondario</span>
+                <div class="flex flex-wrap gap-3">
+                  <button type="button" onclick="setSecondaryColor('#148F77')" class="w-9 h-9 rounded-full bg-[#148F77] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Verde Smeraldo"></button>
+                  <button type="button" onclick="setSecondaryColor('#5B3E96')" class="w-9 h-9 rounded-full bg-[#5B3E96] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Viola"></button>
+                  <button type="button" onclick="setSecondaryColor('#1D2247')" class="w-9 h-9 rounded-full bg-[#1D2247] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Blu Notte"></button>
+                  <button type="button" onclick="setSecondaryColor('#EBB434')" class="w-9 h-9 rounded-full bg-[#EBB434] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Giallo"></button>
+                  <button type="button" onclick="setSecondaryColor('#E05A47')" class="w-9 h-9 rounded-full bg-[#E05A47] border-2 border-white ring-2 ring-slate-300 hover:scale-110 transition-transform" aria-label="Corallo"></button>
+                  <button type="button" onclick="setSecondaryColor('#F4F5F9')" class="w-9 h-9 rounded-full bg-[#F4F5F9] border-2 border-slate-300 ring-2 ring-slate-200 hover:scale-110 transition-transform" aria-label="Bianco Ghiaccio"></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 flex items-center justify-between">
+              <button type="button" onclick="goToStep(1)" class="inline-flex items-center gap-1.5 text-sm font-bold text-veloNavy/70 hover:text-veloNavy px-4 py-2.5 rounded-xl">
+                ← Indietro
+              </button>
+              <button type="button" onclick="goToStep(3)" class="inline-flex items-center gap-2 bg-veloCobalt hover:bg-veloCobaltHover text-white font-display font-bold text-sm px-6 py-3.5 rounded-xl shadow-cta transition-all">
+                <span>Avanti: Misura ruota</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 3: MISURA RUOTA -->
+          <div id="stepContent3" class="hidden space-y-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-veloCobalt">Passaggio 3 di 4</span>
+              <h3 class="font-display font-extrabold text-2xl text-veloNavy mt-1">03. Indica il diametro della tua ruota</h3>
+              <p class="text-sm text-veloNavy/70 mt-1">Trovi la misura stampata sul fianco dello pneumatico della tua bici.</p>
+            </div>
+
+            <!-- Badge rassicurante zero sforzi -->
+            <div class="flex items-start gap-3 p-4 rounded-2xl bg-veloEmerald/10 border border-veloEmerald/25 text-veloNavy">
+              <svg class="w-6 h-6 text-veloEmerald shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p class="text-xs sm:text-sm leading-relaxed">
+                <strong>Zero assemblaggio a casa:</strong> produciamo il tuo Velò esattamente su misura per il diametro scelto, con i tubicini riflettenti già cuciti sul bordo e pronti da incastrare ai raggi.
+              </p>
+            </div>
+
+            <!-- Scelta Diametri -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <button type="button" onclick="selectWheelSize('20&quot; — Bici pieghevole / BMX', 24, this)" class="size-btn text-left p-4 rounded-2xl bg-white border-2 border-transparent hover:border-slate-300 transition-all">
+                <span class="block font-display font-extrabold text-lg text-veloNavy">20 pollici</span>
+                <span class="block text-xs text-veloNavy/65">Bici pieghevole / Compatta / BMX</span>
+              </button>
+              <button type="button" onclick="selectWheelSize('26&quot; — City bike / MTB classica', 26, this)" class="size-btn text-left p-4 rounded-2xl bg-white border-2 border-transparent hover:border-slate-300 transition-all">
+                <span class="block font-display font-extrabold text-lg text-veloNavy">26 pollici</span>
+                <span class="block text-xs text-veloNavy/65">City bike / MTB classica</span>
+              </button>
+              <button type="button" onclick="selectWheelSize('28&quot; — Bici urbana / Corsa (Standard)', 28, this)" class="size-btn text-left p-4 rounded-2xl bg-white border-2 border-veloCobalt shadow-sm transition-all">
+                <div class="flex items-center justify-between">
+                  <span class="font-display font-extrabold text-lg text-veloNavy">28 pollici</span>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-veloCobalt/10 text-veloCobalt">Più comune</span>
+                </div>
+                <span class="block text-xs text-veloNavy/65">Bici urbana / Olanda / Corsa</span>
+              </button>
+              <button type="button" onclick="selectWheelSize('29&quot; — MTB / Trekking / Gravel', 29, this)" class="size-btn text-left p-4 rounded-2xl bg-white border-2 border-transparent hover:border-slate-300 transition-all">
+                <span class="block font-display font-extrabold text-lg text-veloNavy">29 pollici</span>
+                <span class="block text-xs text-veloNavy/65">MTB moderna / Trekking / Gravel</span>
+              </button>
+            </div>
+
+            <div class="pt-4 flex items-center justify-between">
+              <button type="button" onclick="goToStep(2)" class="inline-flex items-center gap-1.5 text-sm font-bold text-veloNavy/70 hover:text-veloNavy px-4 py-2.5 rounded-xl">
+                ← Indietro
+              </button>
+              <button type="button" onclick="goToStep(4)" class="inline-flex items-center gap-2 bg-veloCobalt hover:bg-veloCobaltHover text-white font-display font-bold text-sm px-6 py-3.5 rounded-xl shadow-cta transition-all">
+                <span>Vai al riepilogo</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP 4: RIEPILOGO E CONFERMA -->
+          <div id="stepContent4" class="hidden space-y-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-veloEmerald">Passaggio 4 di 4 — Completato</span>
+              <h3 class="font-display font-extrabold text-2xl text-veloNavy mt-1">Il tuo Velò è pronto!</h3>
+              <p class="text-sm text-veloNavy/70 mt-1">Controlla i dettagli della tua configurazione prima di inviare la richiesta.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 text-sm">
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-veloNavy/65">Pattern selezionato:</span>
+                <span id="summaryPattern" class="font-display font-bold text-veloNavy capitalize">Spirale Cinetica</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                <span class="text-veloNavy/65">Colori configurati:</span>
+                <div class="flex items-center gap-2">
+                  <span id="summaryColorSwatch1" class="w-5 h-5 rounded-full border border-slate-300" style="background-color: #3B4998;"></span>
+                  <span id="summaryColorSwatch2" class="w-5 h-5 rounded-full border border-slate-300" style="background-color: #148F77;"></span>
+                  <span id="summaryColorName" class="font-bold text-veloNavy">Custom</span>
+                </div>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-veloNavy/65">Misura ruota:</span>
+                <span id="summarySize" class="font-display font-bold text-veloNavy">28" — Bici urbana / Corsa (Standard)</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-veloNavy/65">Dotazione inclusa:</span>
+                <span class="font-semibold text-veloEmerald">Tubicini riflettenti già cuciti</span>
+              </div>
+              <div class="flex justify-between items-center pt-2">
+                <span class="font-display font-bold text-base text-veloNavy">Stima serie pilota (1 ruota):</span>
+                <span id="summaryPrice" class="font-display font-extrabold text-2xl text-veloCobalt">€ 28,00</span>
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <button type="button" onclick="goToStep(3)" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-sm font-bold text-veloNavy/70 hover:text-veloNavy px-4 py-3 rounded-xl">
+                ← Modifica misura
+              </button>
+              <button type="button" onclick="confirmOrder()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-veloEmerald hover:opacity-95 text-white font-display font-extrabold text-sm px-7 py-4 rounded-xl shadow-lg transition-all active:scale-95">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>CONFERMA E INVIA ORDINE SIMULATO</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- PANNELLO DESTRO: ANTEPRIMA LIVE SEMPRE VISIBILE (5 colonne) -->
+        <div class="lg:col-span-5 rounded-3xl bg-veloBg border border-slate-200/90 p-6 sm:p-7 shadow-card sticky top-24">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-extrabold uppercase tracking-widest text-veloCobalt">Anteprima Live</span>
+            <span id="liveRpmBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-veloNavy">
+              0 RPM (Ferma)
+            </span>
+          </div>
+
+          <!-- Canvas SVG della Ruota Personalizzata -->
+          <div id="liveWheelContainer" class="relative w-60 h-60 sm:w-64 sm:h-64 mx-auto my-3 flex items-center justify-center bg-white rounded-full p-2 shadow-inner border border-slate-200/70">
+            <svg id="livePreviewWheel" viewBox="0 0 220 220" class="w-full h-full">
+              <!-- Cerchione e pneumatico -->
+              <circle cx="110" cy="110" r="104" fill="none" stroke="#1D2247" stroke-width="8" />
+              <circle cx="110" cy="110" r="97" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2" />
+              
+              <!-- Contenitore dinamico dei pattern -->
+              <g id="dynamicPatternLayer"></g>
+
+              <!-- 8 Tubicini riflettenti cuciti perimetrali -->
+              <g stroke="#CBD5E1" stroke-width="5" stroke-linecap="round">
+                <line x1="110" y1="15" x2="110" y2="32" />
+                <line x1="110" y1="188" x2="110" y2="205" />
+                <line x1="15" y1="110" x2="32" y2="110" />
+                <line x1="188" y1="110" x2="205" y2="110" />
+                <line x1="43" y1="43" x2="55" y2="55" />
+                <line x1="165" y1="165" x2="177" y2="177" />
+                <line x1="177" y1="43" x2="165" y2="55" />
+                <line x1="55" y1="165" x2="43" y2="177" />
+              </g>
+
+              <!-- Mozzo centrale -->
+              <circle cx="110" cy="110" r="11" fill="#1D2247" />
+              <circle cx="110" cy="110" r="4" fill="#FFFFFF" />
+            </svg>
+          </div>
+
+          <!-- Controlli Velocità Simulata (Slider + 2 Pulsanti Rapidi) -->
+          <div class="mt-5 pt-4 border-t border-slate-200/80 space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-bold text-veloNavy mb-1.5">
+                <span>Velocità simulata</span>
+                <span id="rpmValueLabel" class="text-veloCobalt">0 rpm</span>
+              </div>
+              <input id="rpmSlider" type="range" min="0" max="120" value="0" class="w-full" oninput="updateRpmFromSlider(this.value)" />
+              <div class="flex justify-between text-[11px] text-veloNavy/55 mt-1">
+                <span>Ferma</span>
+                <span>Crociera</span>
+                <span>Veloce</span>
+              </div>
+            </div>
+
+            <!-- Due pulsanti rapidi affiancati -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="btnStateStop" type="button" onclick="setWheelRpm(0)" class="py-2.5 px-3 rounded-xl bg-veloCobalt text-white font-display font-bold text-xs shadow-sm transition-all">
+                Stato: Ferma
+              </button>
+              <button id="btnStateSpin" type="button" onclick="setWheelRpm(95)" class="py-2.5 px-3 rounded-xl bg-white text-veloCobalt border-2 border-veloCobalt hover:bg-veloCobalt/5 font-display font-bold text-xs transition-all">
+                ↻ Simula Rotazione
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 6. COME SI MONTA (USABILITÀ IN 3 GESTI) ==================== -->
+  <section id="montaggio" class="py-16 sm:py-24 bg-veloBg border-t border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-veloEmerald">Usabilità & Semplicità</span>
+        <h2 data-editable="true" class="mt-2 font-display font-extrabold text-3xl sm:text-4xl text-veloNavy tracking-tight">
+          Zero sforzi, dal pacco alla strada.
+        </h2>
+        <p data-editable="true" class="mt-3 text-base text-veloNavy/70">
+          Nessuna vite, nessuna fascetta da tagliare. Velò è progettato per essere montato e sostituito da chiunque in pochi secondi.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Step 01 -->
+        <div class="relative rounded-3xl bg-white border border-slate-200/90 p-7 sm:p-8 shadow-card">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-veloNavy text-white font-display font-extrabold text-base mb-5">
+            01
+          </span>
+          <h3 data-editable="true" class="font-display font-bold text-xl text-veloNavy mb-2.5">
+            Ricevi a casa già pronto
+          </h3>
+          <p data-editable="true" class="text-sm text-veloNavy/75 leading-relaxed">
+            Il disco arriva già completo di bordo rinforzato e tubicini riflettenti cuciti su misura per il diametro della tua ruota.
+          </p>
+        </div>
+
+        <!-- Step 02 -->
+        <div class="relative rounded-3xl bg-white border border-slate-200/90 p-7 sm:p-8 shadow-card">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-veloCobalt text-white font-display font-extrabold text-base mb-5">
+            02
+          </span>
+          <h3 data-editable="true" class="font-display font-bold text-xl text-veloNavy mb-2.5">
+            Incastra i tubicini sui raggi
+          </h3>
+          <p data-editable="true" class="text-sm text-veloNavy/75 leading-relaxed">
+            A bici ferma, fai scattare i tubicini direttamente sui raggi sfruttando il taglio longitudinale. Nessun attrezzo richiesto.
+          </p>
+        </div>
+
+        <!-- Step 03 -->
+        <div class="relative rounded-3xl bg-white border border-slate-200/90 p-7 sm:p-8 shadow-card">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-veloEmerald text-white font-display font-extrabold text-base mb-5">
+            03
+          </span>
+          <h3 data-editable="true" class="font-display font-bold text-xl text-veloNavy mb-2.5">
+            Pedala e comunica
+          </h3>
+          <p data-editable="true" class="text-sm text-veloNavy/75 leading-relaxed">
+            La rotazione attiva l'illusione ottica. E quando vuoi cambiare stile, stacchi il disco e agganci una nuova grafica in un attimo.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 7. FOOTER ==================== -->
+  <footer class="bg-veloNavy text-white pt-14 pb-20 sm:pb-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-10 border-b border-white/15">
+        <div class="lg:col-span-5 space-y-3">
+          <a href="#home" class="inline-flex items-center gap-2.5 group focus:outline-none">
+            <div class="w-9 h-9 rounded-full bg-white text-veloNavy flex items-center justify-center shadow-sm transition-transform duration-500 group-hover:rotate-180">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="2.5" />
+                <path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21" />
+              </svg>
+            </div>
+            <span class="font-display font-extrabold text-2xl tracking-tight normal-case">Velò</span>
+          </a>
+          <p data-editable="true" class="text-sm text-white/80 font-medium">
+            Velò — La bicicletta che comunica attraverso il movimento.
+          </p>
+        </div>
+
+        <div class="lg:col-span-7 space-y-2 text-xs sm:text-sm text-white/75 leading-relaxed">
+          <p data-editable="true" class="font-semibold text-white">
+            Progetto sviluppato da Ludovica Aiello, Melania Altobello, Clelia de Santis — Laboratorio di Human Centered Design (Co.De. Design per la Comunità), Università degli Studi di Napoli Federico II.
+          </p>
+          <p data-editable="true" class="text-white/60 text-xs pt-2">
+            Nota sicurezza stradale: Velò integra elementi riflettenti passivi ma non sostituisce le luci e i dispositivi di segnalazione obbligatori previsti dal Codice della Strada.
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/50">
+        <span>© 2026 Progetto Velò — Prototipo accademico interattivo</span>
+        <div class="flex gap-6">
+          <a href="#home" class="hover:text-white transition-colors">Torna su ↑</a>
+          <a href="#configuratore" class="hover:text-white transition-colors">Configuratore</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALE CONFERMA ORDINE SIMULATO ==================== -->
+  <div id="orderModal" class="hidden fixed inset-0 z-50 bg-veloNavy/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 text-center space-y-5 animate-[fadeIn_0.2s_ease-out]">
+      <div class="w-16 h-16 rounded-full bg-veloEmerald/15 text-veloEmerald flex items-center justify-center mx-auto">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <h3 class="font-display font-extrabold text-2xl text-veloNavy">Configurazione Salvata!</h3>
+      <p class="text-sm text-veloNavy/75 leading-relaxed">
+        Il tuo <strong>Velò</strong> (<span id="modalSummaryText" class="font-semibold text-veloNavy"></span>) è stato registrato nella simulazione. Arriverà già assemblato con tubicini riflettenti cuciti su misura.
+      </p>
+      <div class="bg-veloBg rounded-2xl p-3.5 text-xs text-veloNavy/70">
+        Codice prototipo: <strong class="font-mono text-veloCobalt" id="modalOrderCode">#VELO-2026</strong>
+      </div>
+      <button type="button" onclick="closeOrderModal()" class="w-full py-3.5 px-6 rounded-xl bg-veloCobalt hover:bg-veloCobaltHover text-white font-display font-bold text-sm shadow-cta transition-all">
+        Torna al sito
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT INTERATTIVO ==================== -->
+  <script>
+    // Stato globale del configuratore e dell'interfaccia
+    const state = {
+      heroSpinning: false,
+      nightMode: false,
+      currentStep: 1,
+      pattern: 'spirale',
+      primaryColor: '#3B4998',
+      secondaryColor: '#148F77',
+      colorPresetName: 'Ocean',
+      wheelSizeLabel: '28" — Bici urbana / Corsa (Standard)',
+      wheelPrice: 28,
+      rpm: 0
+    };
+
+    // 1. Menu Mobile
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    if (mobileMenuBtn && mobileMenu) {
+      mobileMenuBtn.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+      });
+      mobileMenu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+      });
+    }
+
+    // 2. Hero Section: Avvia / Ferma pedalata e Modalità Notte
+    const heroPedalBtn = document.getElementById('heroPedalBtn');
+    const heroPedalBtnText = document.getElementById('heroPedalBtnText');
+    const heroRearWheel = document.getElementById('heroRearWheelGroup');
+    const heroFrontWheel = document.getElementById('heroFrontWheelGroup');
+    const heroStatusBadge = document.getElementById('heroStatusBadge');
+    const heroStageContainer = document.getElementById('heroStage');
+
+    heroPedalBtn.addEventListener('click', () => {
+      state.heroSpinning = !state.heroSpinning;
+      if (state.heroSpinning) {
+        heroRearWheel.style.setProperty('--spin-duration', '0.24s');
+        heroFrontWheel.style.setProperty('--spin-duration', '0.24s');
+        heroRearWheel.classList.add('wheel-rotating');
+        heroFrontWheel.classList.add('wheel-rotating');
+        heroStageContainer.classList.add('is-spinning');
+        heroPedalBtnText.textContent = 'Ferma la pedalata';
+        heroPedalBtn.classList.replace('bg-veloCobalt', 'bg-veloNavy');
+        heroStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-veloEmerald animate-ping"></span> In movimento — Effetto ottico attivo';
+        heroStatusBadge.classList.replace('bg-slate-100', 'bg-veloEmerald/15');
+        heroStatusBadge.classList.replace('text-veloNavy', 'text-veloEmerald');
+      } else {
+        heroRearWheel.classList.remove('wheel-rotating');
+        heroFrontWheel.classList.remove('wheel-rotating');
+        heroStageContainer.classList.remove('is-spinning');
+        heroPedalBtnText.textContent = 'Testa la pedalata (Avvia)';
+        heroPedalBtn.classList.replace('bg-veloNavy', 'bg-veloCobalt');
+        heroStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span> Bici ferma — Grafica statica';
+        heroStatusBadge.classList.replace('bg-veloEmerald/15', 'bg-slate-100');
+        heroStatusBadge.classList.replace('text-veloEmerald', 'text-veloNavy');
+      }
+    });
+
+    // Toggle Modalità Notte nella Hero
+    const toggleNightBtn = document.getElementById('toggleNightBtn');
+    const nightBtnLabel = document.getElementById('nightBtnLabel');
+    const heroVisualCard = document.getElementById('heroVisualCard');
+    const heroStage = document.getElementById('heroStage');
+
+    toggleNightBtn.addEventListener('click', () => {
+      state.nightMode = !state.nightMode;
+      document.body.classList.toggle('night-mode', state.nightMode);
+      if (state.nightMode) {
+        nightBtnLabel.textContent = 'Modalità Notte: ON';
+        heroVisualCard.classList.replace('bg-white', 'bg-veloNavy');
+        heroVisualCard.classList.add('text-white');
+        heroStage.classList.replace('bg-veloBg/60', 'bg-slate-900');
+      } else {
+        nightBtnLabel.textContent = 'Modalità Notte: OFF';
+        heroVisualCard.classList.replace('bg-veloNavy', 'bg-white');
+        heroVisualCard.classList.remove('text-white');
+        heroStage.classList.replace('bg-slate-900', 'bg-veloBg/60');
+      }
+    });
+
+    // 3. Sezione Collezioni: Rotazione singola card
+    function toggleCollectionWheel(wheelId, labelId, btn, containerId) {
+      const wheel = document.getElementById(wheelId);
+      const label = document.getElementById(labelId);
+      const container = containerId ? document.getElementById(containerId) : null;
+      const isRotating = wheel.classList.toggle('wheel-rotating');
+
+      if (container) {
+        container.classList.toggle('is-spinning', isRotating);
+      }
+
+      if (isRotating) {
+        wheel.style.setProperty('--spin-duration', '0.22s');
+        label.textContent = 'IN ROTAZIONE';
+        label.classList.replace('text-slate-400', 'text-veloEmerald');
+        btn.querySelector('span').textContent = 'Ferma rotazione';
+        btn.classList.add('bg-veloCobalt', 'text-white');
+      } else {
+        label.textContent = 'DA FERMO';
+        label.classList.replace('text-veloEmerald', 'text-slate-400');
+        btn.querySelector('span').textContent = 'Simula rotazione';
+        btn.classList.remove('bg-veloCobalt', 'text-white');
+      }
+    }
+
+    // 4. Configuratore: Navigazione Stepper a 4 Pallini
+    function goToStep(stepNumber) {
+      state.currentStep = stepNumber;
+
+      // Mostra/nascondi pannelli
+      for (let i = 1; i <= 4; i++) {
+        const content = document.getElementById(`stepContent${i}`);
+        const circle = document.getElementById(`stepCircle${i}`);
+        const title = document.getElementById(`stepTitle${i}`);
+
+        if (i === stepNumber) {
+          content.classList.remove('hidden');
+          circle.className = 'w-10 h-10 rounded-full bg-veloCobalt text-white font-display font-bold text-sm flex items-center justify-center border-4 border-white shadow-md transition-all scale-110';
+          circle.textContent = i;
+          title.className = 'mt-2 font-display font-bold text-xs sm:text-sm text-veloNavy';
+        } else if (i < stepNumber) {
+          content.classList.add('hidden');
+          circle.className = 'w-10 h-10 rounded-full bg-veloEmerald text-white font-display font-bold text-sm flex items-center justify-center border-4 border-white shadow-sm transition-all';
+          circle.textContent = '✓';
+          title.className = 'mt-2 font-display font-semibold text-xs sm:text-sm text-veloEmerald';
+        } else {
+          content.classList.add('hidden');
+          circle.className = 'w-10 h-10 rounded-full bg-white text-veloNavy font-display font-bold text-sm flex items-center justify-center border-2 border-slate-300 shadow-sm transition-all';
+          circle.textContent = i;
+          title.className = 'mt-2 font-display font-semibold text-xs sm:text-sm text-veloNavy/60';
+        }
+      }
+
+      // Aggiorna linea di avanzamento verde
+      const progressPercent = ((stepNumber - 1) / 3) * 100;
+      document.getElementById('stepperProgressLine').style.width = `${progressPercent}%`;
+
+      if (stepNumber === 4) {
+        updateSummary();
+      }
+    }
+
+    // Selezione Pattern (Step 1)
+    function selectPattern(patternKey, btnElement) {
+      state.pattern = patternKey;
+      document.querySelectorAll('.pattern-btn').forEach(b => {
+        b.classList.remove('border-veloCobalt', 'shadow-sm');
+        b.classList.add('border-transparent');
+      });
+      btnElement.classList.remove('border-transparent');
+      btnElement.classList.add('border-veloCobalt', 'shadow-sm');
+
+      const customTextWrapper = document.getElementById('customTextWrapper');
+      if (patternKey === 'speakup') {
+        customTextWrapper.classList.remove('hidden');
+      } else {
+        customTextWrapper.classList.add('hidden');
+      }
+
+      updatePreviewWheel();
+    }
+
+    // Selezione Colori (Step 2)
+    function applyColorPreset(c1, c2, name) {
+      state.primaryColor = c1;
+      state.secondaryColor = c2;
+      state.colorPresetName = name;
+      updatePreviewWheel();
+    }
+
+    function setPrimaryColor(hex) {
+      state.primaryColor = hex;
+      state.colorPresetName = 'Personalizzata';
+      updatePreviewWheel();
+    }
+
+    function setSecondaryColor(hex) {
+      state.secondaryColor = hex;
+      state.colorPresetName = 'Personalizzata';
+      updatePreviewWheel();
+    }
+
+    // Selezione Misura Ruota (Step 3)
+    function selectWheelSize(label, price, btnElement) {
+      state.wheelSizeLabel = label;
+      state.wheelPrice = price;
+      document.querySelectorAll('.size-btn').forEach(b => {
+        b.classList.remove('border-veloCobalt', 'shadow-sm');
+        b.classList.add('border-transparent');
+      });
+      btnElement.classList.remove('border-transparent');
+      btnElement.classList.add('border-veloCobalt', 'shadow-sm');
+      updateSummary();
+    }
+
+    // Render SVG dinamico nell'Anteprima Live del Configuratore
+    function updatePreviewWheel() {
+      const layer = document.getElementById('dynamicPatternLayer');
+      const c1 = state.primaryColor;
+      const c2 = state.secondaryColor;
+      // Terzo colore armonizzato per la spirale a 3 bracci della Slide 3
+      const c3 = (c1 === '#E5AE34' || c1 === '#EBB434' || c2 === '#E5AE34' || c2 === '#EBB434') ? '#138D75' : '#E5AE34';
+
+      if (state.pattern === 'spirale') {
+        layer.innerHTML = `
+          <circle cx="110" cy="110" r="89" fill="none" stroke="#CBD5E1" stroke-width="1.5" />
+          <!-- Spirale a 3 bracci della Slide 3 (DA FERMO) -->
+          <g class="spiral-static-layer">
+            <path d="M 110 110 C 121 110, 129 119, 129 129 C 129 146, 110 157, 93 152 C 69 144, 58 116, 67 93 C 79 61, 117 47, 148 62" fill="none" stroke="${c3}" stroke-width="11" stroke-linecap="butt" />
+            <path d="M 110 110 C 105 120, 93 123, 83 117 C 69 108, 69 87, 82 75 C 101 58, 130 62, 147 81 C 169 107, 161 148, 134 167" fill="none" stroke="${c1}" stroke-width="11" stroke-linecap="butt" />
+            <path d="M 110 110 C 105 100, 108 89, 117 83 C 132 75, 151 85, 155 102 C 160 126, 142 150, 117 154 C 83 160, 53 134, 51 101" fill="none" stroke="${c2}" stroke-width="11" stroke-linecap="butt" />
+          </g>
+          <!-- Anelli concentrici ottici (IN ROTAZIONE - Slide 3) -->
+          <g class="rings-optical-layer" style="transform-origin: 110px 110px;">
+            <circle cx="110" cy="110" r="20" fill="none" stroke="${c2}" stroke-width="8" />
+            <circle cx="110" cy="110" r="32" fill="none" stroke="${c3}" stroke-width="8" />
+            <circle cx="110" cy="110" r="44" fill="none" stroke="${c1}" stroke-width="8" />
+            <circle cx="110" cy="110" r="56" fill="none" stroke="${c2}" stroke-width="8" />
+            <circle cx="110" cy="110" r="68" fill="none" stroke="${c3}" stroke-width="8" />
+            <circle cx="110" cy="110" r="80" fill="none" stroke="${c1}" stroke-width="8" />
+          </g>
+        `;
+      } else if (state.pattern === 'settori') {
+        layer.innerHTML = `
+          <circle cx="110" cy="110" r="95" fill="${c1}" />
+          <g fill="${c2}">
+            <path d="M110,110 L110,15 A95,95 0 0,1 157.5,27.7 Z" />
+            <path d="M110,110 L192.3,62.5 A95,95 0 0,1 205,110 Z" />
+            <path d="M110,110 L192.3,157.5 A95,95 0 0,1 157.5,192.3 Z" />
+            <path d="M110,110 L110,205 A95,95 0 0,1 62.5,192.3 Z" />
+            <path d="M110,110 L27.7,157.5 A95,95 0 0,1 15,110 Z" />
+            <path d="M110,110 L27.7,62.5 A95,95 0 0,1 62.5,27.7 Z" />
+          </g>
+        `;
+      } else if (state.pattern === 'orbita') {
+        layer.innerHTML = `
+          <circle cx="110" cy="110" r="94" fill="${c2}" />
+          <circle cx="118" cy="110" r="74" fill="none" stroke="${c1}" stroke-width="10" />
+          <circle cx="102" cy="110" r="56" fill="none" stroke="#FFFFFF" stroke-width="9" />
+          <circle cx="116" cy="110" r="38" fill="none" stroke="${c1}" stroke-width="9" />
+          <circle cx="104" cy="110" r="21" fill="none" stroke="#FFFFFF" stroke-width="7" />
+        `;
+      } else if (state.pattern === 'speakup') {
+        const rawText = (document.getElementById('customWheelText')?.value || 'RIDE THE MOVEMENT').toUpperCase();
+        layer.innerHTML = `
+          <defs>
+            <path id="textCirclePath" d="M 110, 110 m -62, 0 a 62,62 0 1,1 124,0 a 62,62 0 1,1 -124,0" />
+          </defs>
+          <circle cx="110" cy="110" r="94" fill="${c1}" />
+          <circle cx="110" cy="110" r="42" fill="${c2}" />
+          <text fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="14" letter-spacing="3.5">
+            <textPath href="#textCirclePath" startOffset="4%">${rawText} • ${rawText}</textPath>
+          </text>
+        `;
+      }
+    }
+
+    // Controllo Velocità (RPM Slider + Pulsanti Ferma / Simula Rotazione)
+    function updateRpmFromSlider(val) {
+      setWheelRpm(parseInt(val, 10));
+    }
+
+    function setWheelRpm(rpm) {
+      state.rpm = rpm;
+      const slider = document.getElementById('rpmSlider');
+      const wheel = document.getElementById('livePreviewWheel');
+      const wheelContainer = document.getElementById('liveWheelContainer');
+      const rpmLabel = document.getElementById('rpmValueLabel');
+      const liveBadge = document.getElementById('liveRpmBadge');
+      const btnStop = document.getElementById('btnStateStop');
+      const btnSpin = document.getElementById('btnStateSpin');
+
+      slider.value = rpm;
+      rpmLabel.textContent = `${rpm} rpm`;
+
+      if (rpm > 0) {
+        // Calcola durata rotazione inversamente proporzionale agli RPM
+        const duration = Math.max(0.18, 1.8 - (rpm / 120) * 1.6);
+        wheel.style.setProperty('--spin-duration', `${duration.toFixed(2)}s`);
+        wheel.classList.add('wheel-rotating');
+        wheelContainer.classList.toggle('is-spinning', rpm >= 45);
+        liveBadge.textContent = `${rpm} RPM (In movimento)`;
+        liveBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-veloEmerald/15 text-veloEmerald';
+
+        btnSpin.className = 'py-2.5 px-3 rounded-xl bg-veloCobalt text-white font-display font-bold text-xs shadow-sm transition-all';
+        btnStop.className = 'py-2.5 px-3 rounded-xl bg-white text-veloCobalt border-2 border-veloCobalt hover:bg-veloCobalt/5 font-display font-bold text-xs transition-all';
+      } else {
+        wheel.classList.remove('wheel-rotating');
+        wheelContainer.classList.remove('is-spinning');
+        liveBadge.textContent = '0 RPM (Ferma)';
+        liveBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-veloNavy';
+
+        btnStop.className = 'py-2.5 px-3 rounded-xl bg-veloCobalt text-white font-display font-bold text-xs shadow-sm transition-all';
+        btnSpin.className = 'py-2.5 px-3 rounded-xl bg-white text-veloCobalt border-2 border-veloCobalt hover:bg-veloCobalt/5 font-display font-bold text-xs transition-all';
+      }
+    }
+
+    // Aggiorna Riepilogo Step 4
+    function updateSummary() {
+      const patternNames = {
+        spirale: 'Spirale Cinetica (Rotorelief)',
+        settori: 'Settori Cromatici (Goethe)',
+        orbita: 'Orbita Concentrica',
+        speakup: 'Speak Up — Messaggio Tipografico'
+      };
+      document.getElementById('summaryPattern').textContent = patternNames[state.pattern] || state.pattern;
+      document.getElementById('summaryColorSwatch1').style.backgroundColor = state.primaryColor;
+      document.getElementById('summaryColorSwatch2').style.backgroundColor = state.secondaryColor;
+      document.getElementById('summaryColorName').textContent = state.colorPresetName;
+      document.getElementById('summarySize').textContent = state.wheelSizeLabel;
+      document.getElementById('summaryPrice').textContent = `€ ${state.wheelPrice.toFixed(2).replace('.', ',')}`;
+    }
+
+    // Conferma Ordine Simulato (Modale)
+    function confirmOrder() {
+      updateSummary();
+      const randomCode = '#VELO-' + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('modalOrderCode').textContent = randomCode;
+      document.getElementById('modalSummaryText').textContent = `${document.getElementById('summaryPattern').textContent}, ${state.wheelSizeLabel}`;
+      document.getElementById('orderModal').classList.remove('hidden');
+    }
+
+    function closeOrderModal() {
+      document.getElementById('orderModal').classList.add('hidden');
+    }
+
+    // Inizializzazione anteprima ruota al caricamento
+    window.addEventListener('DOMContentLoaded', () => {
+      updatePreviewWheel();
+    });
+  </script>
+</body>
+</html>
